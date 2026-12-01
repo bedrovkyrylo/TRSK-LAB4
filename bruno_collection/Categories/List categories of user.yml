@@ -1,7 +1,7 @@
 info:
   name: List categories of user
   type: http
-  seq: 5
+  seq: 4
 
 http:
   method: GET

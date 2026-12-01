@@ -1,14 +1,14 @@
 info:
-  name: Create personal category
+  name: Change user role
   type: http
-  seq: 4
+  seq: 2
 
 http:
-  method: POST
-  url: "{{baseUrl}}/category"
+  method: PATCH
+  url: "{{baseUrl}}/user/4/role"
   body:
     type: json
-    data: '{"name": "Hobby", "user_id": 1}'
+    data: '{"role": "auditor"}'
   auth: inherit
 
 settings:

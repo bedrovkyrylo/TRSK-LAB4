@@ -1,14 +1,14 @@
 info:
-  name: Create user
+  name: Register boris
   type: http
-  seq: 3
+  seq: 2
 
 http:
   method: POST
-  url: "{{baseUrl}}/user"
+  url: "{{baseUrl}}/register"
   body:
     type: json
-    data: '{"name": "Іван"}'
+    data: '{"name": "boris", "password": "StrongPass123"}'
   auth: inherit
 
 settings:

@@ -8,7 +8,7 @@ http:
   url: "{{baseUrl}}/record"
   body:
     type: json
-    data: '{"user_id": 1, "category_id": 2, "amount": 50}'
+    data: '{"category_id": 2, "amount": 50}'
   auth: inherit
 
 settings:
