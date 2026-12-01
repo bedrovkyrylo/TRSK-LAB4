@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from marshmallow import EXCLUDE, Schema, fields, pre_load, validate
+from app.auth import ROLES
 
 MIN_AMOUNT = Decimal("0.01")
 MAX_AMOUNT = Decimal("9999999999.99")
@@ -29,9 +30,15 @@ class LoginSchema(NameInSchema):
 
 
 class CategoryInSchema(NameInSchema):
-    user_id = fields.Int(
-        strict=True, allow_none=True, validate=validate.Range(min=1)
-    )
+    user_id = fields.Int(strict=True, validate=validate.Range(min=1))
+
+
+class GlobalCategoryInSchema(NameInSchema):
+    pass
+
+
+class RoleUpdateSchema(Schema):
+    role = fields.Str(required=True, validate=validate.OneOf(ROLES))
 
 class CategoryQuerySchema(Schema):
     class Meta:
@@ -41,9 +48,7 @@ class CategoryQuerySchema(Schema):
 
 
 class RecordInSchema(Schema):
-    user_id = fields.Int(
-        required=True, strict=True, validate=validate.Range(min=1)
-    )
+    user_id = fields.Int(strict=True, validate=validate.Range(min=1))
     category_id = fields.Int(
         required=True, strict=True, validate=validate.Range(min=1)
     )
@@ -52,7 +57,6 @@ class RecordInSchema(Schema):
         places=2,
         validate=validate.Range(min=MIN_AMOUNT, max=MAX_AMOUNT),
     )
-
 
 class RecordQuerySchema(Schema):
     class Meta:
