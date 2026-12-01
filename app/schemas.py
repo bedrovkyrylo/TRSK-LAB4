@@ -16,8 +16,16 @@ class NameInSchema(Schema):
         return data
 
 
-class UserInSchema(NameInSchema):
-    pass
+class RegisterSchema(NameInSchema):
+    password = fields.Str(
+        required=True, validate=validate.Length(min=8, max=128)
+    )
+
+
+class LoginSchema(NameInSchema):
+    password = fields.Str(
+        required=True, validate=validate.Length(min=1, max=128)
+    )
 
 
 class CategoryInSchema(NameInSchema):
@@ -57,6 +65,7 @@ class RecordQuerySchema(Schema):
 class UserOutSchema(Schema):
     id = fields.Int()
     name = fields.Str()
+    role = fields.Str()
 
 
 class CategoryOutSchema(Schema):
