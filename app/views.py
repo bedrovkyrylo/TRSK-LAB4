@@ -1,20 +1,24 @@
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask, jsonify, request
+from flask_jwt_extended import JWTManager, create_access_token
 from flask_migrate import Migrate
 from marshmallow import ValidationError
 from sqlalchemy import or_, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app.auth import hash_password, verify_password
 from app.models import CategoryModel, RecordModel, UserModel, db
 from app.schemas import (
     CategoryInSchema,
     CategoryOutSchema,
     CategoryQuerySchema,
+    LoginSchema,
     RecordInSchema,
     RecordOutSchema,
     RecordQuerySchema,
-    UserInSchema,
+    RegisterSchema,
     UserOutSchema,
 )
 
@@ -24,8 +28,12 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
 migrate = Migrate(app, db)
+app.config["JWT_SECRET_KEY"] = os.environ["JWT_SECRET_KEY"]
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
+jwt = JWTManager(app)
 
-user_in = UserInSchema()
+register_in = RegisterSchema()
+login_in = LoginSchema()
 category_in = CategoryInSchema()
 category_query = CategoryQuerySchema()
 record_in = RecordInSchema()
@@ -90,20 +98,6 @@ def get_user(user_id):
         return error_response("not_found", f"User {user_id} not found", 404)
     return jsonify(user_out.dump(user)), 200
 
-
-@app.route("/user", methods=["POST"])
-def create_user():
-    try:
-        data = user_in.load(request.get_json(silent=True))
-    except ValidationError as err:
-        return validation_error(err.messages)
-
-    user = UserModel(**data)
-    db.session.add(user)
-    db.session.commit()
-    return jsonify(user_out.dump(user)), 201
-
-
 @app.route("/user/<int:user_id>", methods=["DELETE"])
 def delete_user(user_id):
     user = db.session.get(UserModel, user_id)
@@ -112,6 +106,45 @@ def delete_user(user_id):
     db.session.delete(user)
     db.session.commit()
     return "", 204
+
+@app.route("/register", methods=["POST"])
+def register():
+    try:
+        data = register_in.load(request.get_json(silent=True))
+    except ValidationError as err:
+        return validation_error(err.messages)
+
+    user = UserModel(
+        name=data["name"],
+        password_hash=hash_password(data["password"]),
+        role="user",
+    )
+    db.session.add(user)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return error_response(
+            "conflict", f"User '{data['name']}' already exists", 409
+        )
+    return jsonify(user_out.dump(user)), 201
+
+
+@app.route("/login", methods=["POST"])
+def login():
+    try:
+        data = login_in.load(request.get_json(silent=True))
+    except ValidationError as err:
+        return validation_error(err.messages)
+
+    user = UserModel.query.filter_by(name=data["name"]).first()
+    if user is None or not verify_password(data["password"], user.password_hash):
+        return error_response("unauthorized", "Invalid name or password", 401)
+
+    token = create_access_token(
+        identity=str(user.id), additional_claims={"roles": [user.role]}
+    )
+    return jsonify({"access_token": token, "token_type": "Bearer"}), 200
 
 
 @app.route("/category", methods=["GET"])
